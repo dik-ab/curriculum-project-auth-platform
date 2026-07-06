@@ -1,0 +1,14 @@
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# env / secrets
+.env
+.env.*
+
+# Terraform (実装リポジトリで使う場合の保険)
+*.tfstate
+*.tfstate.backup
+.terraform/

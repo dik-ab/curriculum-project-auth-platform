@@ -1,0 +1,197 @@
+{
+  "labels": [
+    {
+      "name": "feature",
+      "color": "0e8a16",
+      "description": "機能実装"
+    },
+    {
+      "name": "chore",
+      "color": "6a737d",
+      "description": "環境構築・設定・雑務"
+    },
+    {
+      "name": "docs",
+      "color": "1d76db",
+      "description": "ドキュメント・座学"
+    },
+    {
+      "name": "test",
+      "color": "fbca04",
+      "description": "テスト・検証"
+    },
+    {
+      "name": "advanced",
+      "color": "5319e7",
+      "description": "発展課題(任意)"
+    }
+  ],
+  "milestones": [
+    {
+      "title": "M1: OIDCを理解する + IaC",
+      "description": "座学でOIDC/PKCEフローを理解し、TerraformでUser Pool・App Client・Hosted UIを構築して、curlでトークンを取得できる状態にする"
+    },
+    {
+      "title": "M2: 認証統合",
+      "description": "Members側でPKCEフロー・JWT検証middleware・自動プロビジョニング・refresh対応を実装する"
+    },
+    {
+      "title": "M3: Reserve移行",
+      "description": "Reserveにcognito_subを追加し、User Migration Lambdaで既存ユーザーをログイン時に自動移行し、ReserveをHosted UIに切り替える"
+    },
+    {
+      "title": "M4: SSOとMembers",
+      "description": "Membersの画面とAPIを完成させ、SSOとRP-Initiated Logoutを確認し、Googleログイン(Should)まで到達する"
+    }
+  ],
+  "issues": [
+    {
+      "title": "M1-01: OIDC/PKCEフローの読解(座学)",
+      "milestone": "M1: OIDCを理解する + IaC",
+      "labels": [
+        "docs"
+      ],
+      "body": "## 概要\n\nコードを書く前に、Authorization Code + PKCEフローを自分の言葉で説明できる状態にする座学issueです。成果物は自分のリポジトリの docs/notes/oidc-flow.md で、通常のissueと同様にPRとして提出します(docs/development-flow.md「座学issueの進め方」)。\n\n## 仕様参照\n\n- docs/screens.md「認証フロー(Authorization Code + PKCE)」「この図の検証ポイント」\n- docs/requirements.md「用語集」\n- .claude/skills/oidc-and-cognito/SKILL.md「PKCEフロー: 各ステップで誰が何を検証するか」\n\n## タスク\n\n- [ ] docs/screens.md のシーケンス図を読み、各ステップの登場人物(SPA / Hosted UI / トークンエンドポイント / API / JWKS)と目的を整理する\n- [ ] docs/requirements.md の用語集で id_token / access_token / refresh_token / sub の違いを整理する\n- [ ] docs/notes/oidc-flow.md に自分の言葉で説明を書く\n- [ ] docsラベルのPRとして提出し、セルフレビュー後にマージする\n\n## 受入条件\n\n- [ ] シーケンス図の全ステップについて、自分の言葉での説明が書かれている\n- [ ] state・code_verifier(PKCE)・JWT検証の3つの検証ポイントについて「何の攻撃を防いでいるか」が書かれている\n- [ ] id_tokenとaccess_tokenの用途の違い(表示用と認可用)が書かれている\n- [ ] AIの生成文の貼り付けではなく、自分の文章である(AIには添削のみ依頼した)\n\n## ヒント\n\n- 書けない箇所が見つかったら、それが理解の穴です。図に戻って埋めてから先に進んでください。\n- AIへの依頼例:「docs/notes/oidc-flow.md を読んで、OIDCの説明として誤っている箇所・曖昧な箇所を指摘してください。書き直した文章は出さないでください」\n"
+    },
+    {
+      "title": "M1-02: Terraform環境構築とUser Pool作成",
+      "milestone": "M1: OIDCを理解する + IaC",
+      "labels": [
+        "feature",
+        "chore"
+      ],
+      "body": "## 概要\n\n実装リポジトリに terraform/ ディレクトリを作り、User Pool(lumina-id-dev)をTerraformで構築します。以後、Cognitoリソースの変更はすべてTerraform経由で行います。\n\n## 仕様参照\n\n- docs/infra.md「Terraform構成」「stateの扱い」「固定値(全ドキュメント・実装で共通)」\n- docs/requirements.md 機能要件 Must-1\n\n## タスク\n\n- [ ] terraform/environments/dev と terraform/modules/cognito の骨組みを作る(providerは ap-northeast-1)\n- [ ] User Poolを定義する: メール検証必須、パスワードポリシー(8文字以上・英大文字・英小文字・数字)、メールアドレスでのサインイン\n- [ ] outputs に user_pool_id を出力する\n- [ ] terraform apply を実行し、マネジメントコンソールで作成を確認する\n- [ ] *.tfstate と .terraform/ が .gitignore に含まれていることを確認する\n\n## 受入条件\n\n- [ ] terraform apply が成功し、東京リージョンに User Pool「lumina-id-dev」が存在する\n- [ ] パスワードポリシーが docs/requirements.md Must-1 のとおりに設定されている\n- [ ] terraform plan を再実行しても差分が出ない(冪等)\n- [ ] tfstate・シークレットがコミットされていない\n\n## ヒント\n\n- AWSデプロイ編で使ったIaCはCDKでした。今回はTerraformです。「IaCとは何か」の考え方は同じで、書き方だけが違います。\n- AIへの依頼例:「docs/infra.md のTerraform構成に従って aws_cognito_user_pool のリソース定義の雛形を書いてください。各引数が要件Must-1のどれに対応するかコメントで示してください」\n"
+    },
+    {
+      "title": "M1-03: App Client×2とHosted UIドメインの作成",
+      "milestone": "M1: OIDCを理解する + IaC",
+      "labels": [
+        "feature"
+      ],
+      "body": "## 概要\n\nReserve用・Members用の2つのApp ClientとHosted UIドメイン(プレフィックスドメイン)をTerraformに追加し、Hosted UIをブラウザで開ける状態にします。\n\n## 仕様参照\n\n- docs/infra.md「固定値(全ドキュメント・実装で共通)」\n- docs/api.md「Cognitoエンドポイント一覧」\n\n## タスク\n\n- [ ] App Client lumina-reserve-client(callback http://localhost:5173/callback、logout http://localhost:5173/)を定義する\n- [ ] App Client lumina-members-client(callback http://localhost:5174/callback、logout http://localhost:5174/)を定義する\n- [ ] どちらも client secretなし・Authorization Code Grantのみ許可(implicitは無効)にする\n- [ ] aws_cognito_user_pool_domain でプレフィックスドメイン lumina-id-<suffix> を作成する\n- [ ] outputs に2つのclient_idとHosted UIドメインURLを出力する\n\n## 受入条件\n\n- [ ] Hosted UIのログイン画面がブラウザで表示できる(/oauth2/authorize に必須パラメータを付けてアクセス)\n- [ ] 両App Clientのcallback / logout URLが docs/infra.md の固定値と完全一致している\n- [ ] client secretが生成されていない\n- [ ] terraform plan の再実行で差分が出ない\n\n## ヒント\n\n- ドメインプレフィックスは全世界で一意です。取られていたらsuffixを変えてください(docs/infra.md)。\n- AIへの依頼例:「aws_cognito_user_pool_client でPKCE付きAuthorization Code Grantのみを許可する設定を、各引数の意味の説明付きで書いてください」\n"
+    },
+    {
+      "title": "M1-04: Hosted UIで手動ログインし、curlでトークンを取得する",
+      "milestone": "M1: OIDCを理解する + IaC",
+      "labels": [
+        "test"
+      ],
+      "body": "## 概要\n\nコードを1行も書かずに、ブラウザとcurlだけでPKCEフローを一周します。M2で実装する処理を、先に手作業で体感するissueです。\n\n## 仕様参照\n\n- docs/api.md「Cognitoエンドポイント一覧」「トークン交換のリクエスト例(M1-04で手動確認)」\n- docs/screens.md「認証フロー(Authorization Code + PKCE)」\n\n## タスク\n\n- [ ] code_verifier と code_challenge(S256)をターミナルで生成する\n- [ ] /oauth2/authorize のURLを手で組み立ててブラウザで開き、Hosted UIからサインアップ→メール確認コード→ログインする\n- [ ] callbackへのリダイレクトURL(SPA未実装のためエラー画面でよい)から code を取り出す\n- [ ] curlで /oauth2/token を叩き、id_token / access_token / refresh_token を取得する\n- [ ] access_tokenのpayloadをbase64urlデコードし、token_use / client_id / iss / exp を確認して docs/notes/ にメモする\n\n## 受入条件\n\n- [ ] curlのレスポンスに3種類のトークンがすべて含まれている\n- [ ] access_tokenのclaimsで token_use が access、client_id がMembersクライアントのIDであることを確認した\n- [ ] 同じcodeで2回目のトークン交換を行うと invalid_grant エラーになることを確認した\n\n## ヒント\n\n- Authorization Codeの有効期限は約5分・1回きりです。手早くcurlまで進めてください。本物のトークンを外部サイトに貼らないこと。\n- AIへの依頼例:「PKCEのcode_verifierとcode_challenge(S256)をターミナルで生成するワンライナーを書いて、それぞれの値がフローのどこで使われるか説明してください」\n"
+    },
+    {
+      "title": "M2-01: Members SPAの雛形とPKCEフローの実装",
+      "milestone": "M2: 認証統合",
+      "labels": [
+        "feature"
+      ],
+      "body": "## 概要\n\nMembers SPA(http://localhost:5174)の雛形を作り、ログイン開始(認可リクエスト)からcallbackでのトークン交換までのPKCEフローを実装します。M1-04で手作業でやったことのコード化です。\n\n## 仕様参照\n\n- docs/screens.md「S-01 トップ」「S-02 コールバック」とシーケンス図\n- docs/requirements.md 機能要件 Must-2\n- docs/infra.md「固定値(全ドキュメント・実装で共通)」\n\n## タスク\n\n- [ ] SPA雛形を localhost:5174 で起動できるようにする(フレームワーク自由)\n- [ ] ログインボタン押下で code_verifier / state を生成・保存し、/oauth2/authorize へリダイレクトする\n- [ ] /callback で state を検証し、/oauth2/token でトークンに交換する\n- [ ] error クエリパラメータ(access_denied等)のハンドリングを実装する\n- [ ] トークンの保存方針を決め、理由を docs/notes/ に記録する\n\n## 受入条件\n\n- [ ] トップの「ログイン」からHosted UI経由でログインでき、callback後にログイン状態の表示になる\n- [ ] state が保存値と一致しない場合、トークン交換を行わずエラー表示する(手でstateを書き換えて確認)\n- [ ] code_verifier がログインのたびに異なる暗号論的乱数である\n- [ ] トークン保存方針と選択理由が docs/notes/ に記録されている\n\n## ヒント\n\n- PKCE部分を丸ごと隠蔽する全部入りOIDC SDKは使いません(要件Must-2)。乱数とSHA-256にはWeb Crypto APIが使えます。\n- AIへの依頼例:「Web Crypto APIで code_verifier と S256 の code_challenge を生成する関数を書いてください。各行が何をしているか説明してください」\n"
+    },
+    {
+      "title": "M2-02: JWT検証middlewareの実装(JWKSキャッシュ付き)",
+      "milestone": "M2: 認証統合",
+      "labels": [
+        "feature",
+        "test"
+      ],
+      "body": "## 概要\n\nMembers API(http://localhost:3001)の雛形を作り、access_tokenを検証するmiddlewareを自作します。本プロジェクトのバックエンド側の核になるissueです。\n\n## 仕様参照\n\n- docs/api.md「JWT検証仕様(バックエンド共通)」「JWKSキャッシュ方針」「エラー形式」\n- .claude/skills/oidc-and-cognito/SKILL.md「JWT検証の実装チェックリスト」\n\n## タスク\n\n- [ ] Members APIの雛形を localhost:3001 で起動できるようにする\n- [ ] JWKSを取得してプロセス内にキャッシュする(未知kidのときのみ再取得)\n- [ ] 署名(RS256)/ iss / exp / token_use / client_id の5項目を検証するmiddlewareを実装する\n- [ ] 検証済みの sub をリクエストコンテキストに載せる\n- [ ] エラーを {\"message\", \"code\"} 形式(UNAUTHORIZED / INVALID_TOKEN / TOKEN_EXPIRED)で返す\n- [ ] 異常系の自動テストを書く\n\n## 受入条件\n\n- [ ] 正しいaccess_tokenで保護エンドポイントにアクセスできる\n- [ ] 改ざん署名 / 期限切れ / iss不一致 / 他クライアントのトークン / id_token の5ケースで401と適切なcodeが返るテストが通る\n- [ ] 2回目以降の検証でJWKSのHTTP取得が発生しないことをテストで確認した(モック使用)\n\n## ヒント\n\n- JWTライブラリの署名検証機能は使って構いません。自作するのは「5項目の検証の組み立て」です。Cognitoのaccess_tokenにはaudがなくclient_idで検証する点に注意(スキルの「aud vs client_id」)。\n- AIへの依頼例:「docs/api.md のJWT検証仕様5項目に対するテストケース一覧を先に設計してください。実装コードはまだ書かないでください」\n"
+    },
+    {
+      "title": "M2-03: 初回ログイン時のユーザー自動プロビジョニング(GET /api/me)",
+      "milestone": "M2: 認証統合",
+      "labels": [
+        "feature"
+      ],
+      "body": "## 概要\n\nMembers DBに users / points / point_transactions テーブルを作り、GET /api/me で「subに対応するユーザーがいなければ作る」自動プロビジョニングを実装します。Membersにユーザー登録画面が存在しない理由を体感するissueです。\n\n## 仕様参照\n\n- docs/database.md「Members側 テーブル定義」「設計原則: 「ユーザー属性の正はCognito、アプリDBはsubで紐付くプロファイル」」\n- docs/api.md「GET /api/me」\n\n## タスク\n\n- [ ] migrationで users / points / point_transactions を定義表どおりに作成する(cognito_sub UNIQUE)\n- [ ] GET /api/me を実装する: 検証済みsubで検索し、なければ users と points(balance 0)を同一トランザクションで作成する\n- [ ] email / name はCognitoの /oauth2/userInfo エンドポイントから取得する(別方式を選ぶ場合は理由を docs/notes/ に記録)\n- [ ] 初回作成と2回目以降の分岐をテストする\n\n## 受入条件\n\n- [ ] 初回呼び出しで users と points(balance 0)が作成され、docs/api.md のJSON例と同形式のレスポンスが返る\n- [ ] 2回目以降の呼び出しでは既存レコードが返り、新規作成されない(テストで確認)\n- [ ] users.cognito_sub にUNIQUE制約がある\n- [ ] emailでの検索・紐付けをしていない(subのみ)\n\n## ヒント\n\n- 同時に2つの初回リクエストが来ると重複作成が起きえます。UNIQUE制約を最後の砦にして、衝突時は取得し直す実装が定石です。\n- AIへの依頼例:「自動プロビジョニングの同時実行で重複作成をUNIQUE制約+リトライで防ぐパターンを、私のスタックでの実装例つきで説明してください」\n"
+    },
+    {
+      "title": "M2-04: refresh tokenによるトークン再取得",
+      "milestone": "M2: 認証統合",
+      "labels": [
+        "feature"
+      ],
+      "body": "## 概要\n\naccess_tokenの期限切れ時に、refresh_tokenで新しいトークンを取得して処理を継続する仕組みをMembers SPAに実装します。\n\n## 仕様参照\n\n- docs/api.md「エラー形式」(TOKEN_EXPIRED)「Cognitoエンドポイント一覧」(トークン)\n- docs/screens.md「共通挙動」\n- docs/requirements.md 機能要件 Must-2\n\n## タスク\n\n- [ ] APIレスポンスが 401 TOKEN_EXPIRED のとき、grant_type=refresh_token でトークンを再取得する\n- [ ] 再取得後に元のリクエストを1回だけリトライする\n- [ ] refreshにも失敗した場合はトークンを破棄してS-01(トップ)へ戻す\n- [ ] 検証しやすいよう、App Clientのaccess token有効期限をTerraformで短く設定して動作確認する(確認後は戻してよい)\n\n## 受入条件\n\n- [ ] access_tokenが期限切れでも、画面操作が再ログインなしで継続できる\n- [ ] refresh_tokenが無効な場合、S-01へ戻される\n- [ ] リトライは1回のみで、無限ループしない(テストまたは手動確認)\n\n## ヒント\n\n- access token validityの最短は5分です。refreshのレスポンスに新しいrefresh_tokenは含まれません(access_tokenとid_tokenのみ)。\n- AIへの依頼例:「fetchラッパーに『TOKEN_EXPIREDなら1回だけrefreshして再試行』を実装したい。複数リクエストが同時に失敗したとき、refreshが1回しか走らないようにする設計を提案してください」\n"
+    },
+    {
+      "title": "M3-01: Reserve DBにcognito_subカラムを追加する",
+      "milestone": "M3: Reserve移行",
+      "labels": [
+        "feature"
+      ],
+      "body": "## 概要\n\nReserve(未完成の人は代替の最小認証アプリ)の users テーブルに cognito_sub カラムを追加するmigrationを作成します。移行の受け皿を用意するissueです。作業はReserve側リポジトリで行い、このissueにはPRのリンクを貼ります。\n\n## 仕様参照\n\n- docs/database.md「Reserve側 migration仕様(cognito_sub追加)」\n- docs/requirements.md「Reserveが未完成の場合の代替手順」(該当者のみ)\n\n## タスク\n\n- [ ] (代替手順の人のみ)最小認証アプリ(usersテーブル + POST /auth/login)とシードユーザー3件以上を用意する\n- [ ] cognito_sub varchar(36)、NULL許可、UNIQUE のmigrationを作成する\n- [ ] down migration(カラム削除)を用意する\n- [ ] migrationを適用し、既存の認証が壊れていないことを確認する\n\n## 受入条件\n\n- [ ] up / down のmigrationが両方成功する\n- [ ] cognito_sub がNULL許可かつUNIQUEである(NULL同士は重複可)\n- [ ] 既存のログイン(旧認証)が引き続き動作する\n- [ ] password_hash カラムを削除していない(User Migration Lambdaが照合に使うため)\n\n## ヒント\n\n- 「カラム追加のみ」の後方互換migrationです。既存データは触りません。\n- AIへの依頼例:「PostgreSQLでNULLを許可しつつ、非NULL値だけにUNIQUEを効かせる制約の書き方と、私のORMのmigrationでの書き方を教えてください」\n"
+    },
+    {
+      "title": "M3-02: User Migration Lambdaの実装とデプロイ(Terraform込み)",
+      "milestone": "M3: Reserve移行",
+      "labels": [
+        "feature"
+      ],
+      "body": "## 概要\n\nUser Poolに存在しないユーザーがログインを試みたとき、Reserveの認証情報で照合してUser Poolへ自動作成するUser Migration Lambdaを実装し、Terraformでデプロイ・トリガー設定します。本プロジェクトで最も実務的なissueです。\n\n## 仕様参照\n\n- .claude/skills/oidc-and-cognito/SKILL.md「User Migration Lambdaの入出力仕様」\n- docs/infra.md「User Migration LambdaからReserve DBへの到達方法」\n- docs/requirements.md 機能要件 Must-5、ユースケースUC-2\n\n## タスク\n\n- [ ] 照合先の方式を決める(案1: Reserveの /auth/login をトンネル公開して呼ぶ(推奨)/ 案2: RDS直結)\n- [ ] Lambdaを実装する: UserMigration_Authentication で照合し、成功時は userAttributes(email_verified=\"true\"含む)/ finalUserStatus=CONFIRMED / messageAction=SUPPRESS を返す。照合失敗と UserMigration_ForgotPassword は例外をthrowする\n- [ ] terraform/modules/migration-lambda を作り、Lambda・IAMロール・User Poolの lambda_config(user_migration)を定義してapplyする\n- [ ] 平文パスワードをログに出力していないことを確認する\n\n## 受入条件\n\n- [ ] Reserve既存ユーザーのメール+旧パスワードのままHosted UIでログインが成功する\n- [ ] User Poolに該当ユーザーが CONFIRMED / email_verified=true で作成され、パスワード変更を強制されない\n- [ ] 誤ったパスワードでは移行されず、通常の認証エラーが表示される\n- [ ] CloudWatch Logsに平文パスワードが出力されていない\n\n## ヒント\n\n- finalUserStatus=CONFIRMED を忘れると初回ログインでパスワードリセットを強制され、「パスワードそのまま移行」が壊れます。同じメールで再テストするときはUser Poolからユーザーを削除してください。\n- AIへの依頼例:「skills/oidc-and-cognito の入出力仕様に沿って、User Migration Lambdaハンドラの雛形をコメント付きで書いてください。照合はHTTP呼び出し(案1)とします」\n"
+    },
+    {
+      "title": "M3-03: ReserveのログインをHosted UIに切り替える",
+      "milestone": "M3: Reserve移行",
+      "labels": [
+        "feature"
+      ],
+      "body": "## 概要\n\nReserveの自前ログイン画面を廃止し、Hosted UI(lumina-reserve-client)への誘導+callback処理+JWT検証に切り替えます。M2でMembers用に作った仕組みのReserveへの展開です。\n\n## 仕様参照\n\n- docs/requirements.md 機能要件 Must-2 / Must-3(Reserveへの適用)\n- docs/infra.md「固定値(全ドキュメント・実装で共通)」(localhost:5173 側)\n- docs/screens.md シーケンス図\n\n## タスク\n\n- [ ] Reserve SPAにPKCEフローを実装する(M2-01の成果の移植。client_idとredirect_uriのみ差し替え)\n- [ ] Reserve APIにJWT検証middlewareを導入する(M2-02の移植)\n- [ ] 初回のJWT検証成功時、トークンのemailで既存ユーザーを特定し、users.cognito_sub に sub を書き込む処理を追加する\n- [ ] 旧 POST /auth/login はUser Migration Lambdaの照合用に残す(画面からの導線は削除)\n\n## 受入条件\n\n- [ ] ReserveにHosted UI経由でログインできる\n- [ ] Hosted UIログイン後、Reserveの users.cognito_sub が埋まる\n- [ ] Reserveの既存機能(予約閲覧など)が認証後に動作する(代替アプリの人は保護APIが200を返す最小確認でよい)\n- [ ] cognito_sub設定済みユーザーの2回目以降のログインでは、emailによる特定処理が走らない(subで即解決)\n\n## ヒント\n\n- M2のコードをコピペで二重管理にせず、設定(client_id / redirect_uri / API URL)を環境変数へ切り出すと差分が最小になります。\n- AIへの依頼例:「M2-01とM2-02の実装をReserveへ移植します。環境差分を .env に切り出すリファクタ計画をファイル単位で出してください」\n"
+    },
+    {
+      "title": "M3-04: 移行検証(移行完了率SQLとエンドツーエンド確認)",
+      "milestone": "M3: Reserve移行",
+      "labels": [
+        "test"
+      ],
+      "body": "## 概要\n\n移行フロー全体(UC-2)をエンドツーエンドで検証し、移行完了率を確認するSQLを整備します。M3の締めくくりの検証issueです。\n\n## 仕様参照\n\n- docs/database.md「移行完了率の確認SQL」\n- docs/requirements.md ユースケースUC-2\n\n## タスク\n\n- [ ] シードの既存ユーザー3人以上で、Hosted UIログイン→自動移行を実施する\n- [ ] 移行完了率SQLをReserve DBで実行し、結果を記録する\n- [ ] 移行済みユーザーの2回目ログインでUser Migration Lambdaが起動しないことをCloudWatch Logsで確認する\n- [ ] 検証の手順・結果・気づきを docs/notes/migration-report.md にまとめてPRに含める\n\n## 受入条件\n\n- [ ] 3ユーザー以上の cognito_sub が埋まり、完了率SQLの結果(件数・割合)がPRに記録されている\n- [ ] 誤パスワードで移行されないこと(失敗系)を1件以上確認した\n- [ ] 2回目ログインではLambdaが起動しないことをログで確認した\n\n## ヒント\n\n- 「移行はユーザーに気づかれないのが理想」という観点でレポートを書いてください。旧ログインとのユーザー体験の差分があれば列挙します。\n- AIへの依頼例:「移行検証レポートに含めるべき観点(成功系・失敗系・冪等性・ユーザー体験)をチェックリストにしてください」\n"
+    },
+    {
+      "title": "M4-01: Membersの予約履歴・ポイント画面とAPIの実装",
+      "milestone": "M4: SSOとMembers",
+      "labels": [
+        "feature"
+      ],
+      "body": "## 概要\n\nGET /api/points と GET /api/reservations を実装し、Members SPAのS-03(予約履歴)・S-04(ポイント)画面を作ります。これでMembersがプロダクトとして完成します。\n\n## 仕様参照\n\n- docs/api.md「GET /api/points」「GET /api/reservations」(案A/案Bの比較表)\n- docs/screens.md「S-03 予約履歴」「S-04 ポイント」\n- docs/database.md「points」「point_transactions」\n\n## タスク\n\n- [ ] /api/reservations の実装方式(案A: Reserve APIへproxy / 案B: Reserve DB直接参照)を選び、理由を docs/notes/ に記録する\n- [ ] GET /api/points を実装し、動作確認用のポイントシード(新規登録ボーナス等)を用意する\n- [ ] GET /api/reservations を実装する(レスポンスは docs/api.md のJSON例の形式に整形)\n- [ ] S-03 / S-04 画面と共通ナビゲーションを実装する(0件時の表示を含む)\n\n## 受入条件\n\n- [ ] ポイント画面に残高と取引履歴(新しい順)が表示される\n- [ ] 予約履歴画面にReserveの予約が表示される(代替アプリの人はダミーデータのシード、または空配列+0件表示でよい)\n- [ ] 両APIのレスポンス形式が docs/api.md のJSON例と一致している\n- [ ] 案Aを選んだ場合: Reserve API停止時に 502 UPSTREAM_ERROR が返る\n\n## ヒント\n\n- 案A/案Bはどちらでも合格です。評価されるのは「トレードオフを理解して選んだこと」です。\n- AIへの依頼例:「docs/api.md の案A/案B比較表をもとに、私の状況(Reserveの完成度・スタック)ではどちらが妥当か、根拠つきで整理してください。決定は私がします」\n"
+    },
+    {
+      "title": "M4-02: SSO動作確認(Reserve→Membersノーログイン)",
+      "milestone": "M4: SSOとMembers",
+      "labels": [
+        "test"
+      ],
+      "body": "## 概要\n\n共通認証基盤の価値であるSSO(一度のログインで両アプリを使える)を検証するissueです。ユースケースUC-3を実機で再現します。\n\n## 仕様参照\n\n- docs/requirements.md ユースケースUC-3、機能要件 Must-6(SSO要件)\n- docs/screens.md シーケンス図(ステップ4のスキップ)\n\n## タスク\n\n- [ ] 新しいシークレットウィンドウでReserveにログインする\n- [ ] 同じウィンドウでMembersを開き「ログイン」を押し、認証画面が表示されずにcallbackまで到達することを確認する\n- [ ] 逆方向(Membersログイン→Reserve)も確認する\n- [ ] IdPセッションがない別ウィンドウでは認証画面が出ることを確認する\n- [ ] 確認手順と結果(スクリーンショット可)を docs/notes/sso-check.md に記録する\n\n## 受入条件\n\n- [ ] Reserveログイン済みブラウザで、Membersにパスワード入力なしでログインできる\n- [ ] 逆方向のSSOも成立する\n- [ ] IdPセッションのない新規シークレットウィンドウでは認証画面が表示される\n- [ ] 手順が第三者が再現できる粒度で記録されている\n\n## ヒント\n\n- SSOを成立させているのはCognitoドメインに保存されたIdPセッションCookieです。開発者ツールで「どのCookieが」「どのドメインに」あるかを観察すると理解が定着します。\n- AIへの依頼例:「SSOが効かないときの切り分け手順を、Cookie・client_id・ブラウザプロファイルの観点でフローチャート化してください」\n"
+    },
+    {
+      "title": "M4-03: RP-Initiated Logoutの実装",
+      "milestone": "M4: SSOとMembers",
+      "labels": [
+        "feature"
+      ],
+      "body": "## 概要\n\n両SPAに、Cognitoの /logout エンドポイントを経由するログアウト(RP-Initiated Logout)を実装します。ローカルのトークン破棄だけではSSOセッションが残る、という点を確認するissueでもあります。\n\n## 仕様参照\n\n- docs/requirements.md 機能要件 Must-7\n- docs/screens.md「ログアウトフロー(RP-Initiated Logout)」\n- docs/api.md「Cognitoエンドポイント一覧」(ログアウト)\n\n## タスク\n\n- [ ] ログアウトボタンで、保持しているトークンをすべて破棄する\n- [ ] /logout へ client_id と logout_uri を付けてリダイレクトする\n- [ ] logout_uri がApp Clientの登録値と一致していることを確認する\n- [ ] Reserve / Members の両方に実装する\n\n## 受入条件\n\n- [ ] Membersでログアウト後、Membersの「ログイン」で認証画面が再び表示される\n- [ ] Membersでログアウト後、Reserveの「ログイン」でも認証画面が表示される(IdPセッション破棄の確認)\n- [ ] ログアウト後に logout_uri のページ(S-01)へ戻る\n\n## ヒント\n\n- 「トークン破棄だけ」の状態と「/logout 経由」の状態で、M4-02のSSO確認をやり直すと違いが観察できます。\n- AIへの依頼例:「ログアウト実装後に確認すべき状態(ローカルトークン / IdPセッション / refresh_token)を、確認方法つきの表にしてください」\n"
+    },
+    {
+      "title": "M4-04: Googleソーシャルログイン(Should)",
+      "milestone": "M4: SSOとMembers",
+      "labels": [
+        "feature"
+      ],
+      "body": "## 概要\n\nGoogleをUser Poolのexternal providerとして追加し、Hosted UIからGoogleアカウントでログインできるようにします。Should要件のため、時間がなければスキップしてプロジェクト完了として構いません。\n\n## 仕様参照\n\n- docs/requirements.md Should S-1\n- docs/infra.md「Terraform構成」\n\n## タスク\n\n- [ ] Google CloudコンソールでOAuthクライアント(Webアプリ)を作成し、リダイレクトURIにHosted UIドメインの /oauth2/idpresponse を登録する\n- [ ] aws_cognito_identity_provider(Google)をTerraformに追加する(client secretはvariableで渡し、コミットしない)\n- [ ] 両App Clientの supported_identity_providers に Google を追加する\n- [ ] attribute mapping(email / name)を設定し、動作確認する\n\n## 受入条件\n\n- [ ] Hosted UIにGoogleログインの選択肢が表示される\n- [ ] Googleアカウントでログインでき、GET /api/me でプロビジョニングされる\n- [ ] Googleのclient secretがgitにコミットされていない\n\n## ヒント\n\n- 同じメールアドレスでも、パスワードログインのユーザーとGoogle経由のユーザーは別sub(別人)になります。アカウントリンクはスコープ外です(docs/requirements.md)。\n- AIへの依頼例:「私のHosted UIドメインから、Google側に登録すべきAuthorized redirect URIを導出し、Terraformの aws_cognito_identity_provider 定義の雛形を書いてください。secretはvariable化してください」\n"
+    },
+    {
+      "title": "ADV-01: MFA(TOTP)を有効化する",
+      "milestone": null,
+      "labels": [
+        "advanced",
+        "feature"
+      ],
+      "body": "## 概要\n\n発展課題です。認証アプリ(Google Authenticator等)によるソフトウェアトークンMFAを、ユーザーのオプトインで有効化します。\n\n## 仕様参照\n\n- docs/requirements.md Could C-1\n- docs/infra.md「費用」(SMS MFAの課金注意)\n\n## タスク\n\n- [ ] User PoolのMFA設定を OPTIONAL + ソフトウェアトークンにTerraformで変更する\n- [ ] MFAの登録フロー(シークレット取得→認証アプリ登録→コード検証)を実行する\n- [ ] MFA有効ユーザーのログインでTOTPコードが要求されることを確認する\n\n## 受入条件\n\n- [ ] MFAを有効化したユーザーのログイン時にTOTPコードが要求される\n- [ ] MFA未設定のユーザーは従来どおりログインできる(OPTIONALであること)\n- [ ] SMS MFAは有効化していない(課金回避)\n\n## ヒント\n\n- MFAをREQUIREDにすると移行済みユーザー全員が巻き込まれます。まずOPTIONALで試してください。\n- AIへの依頼例:「CognitoのTOTP MFA登録フロー(associate→verify→set preference)を、各ステップで使うAPIとユーザーから見える画面の対応表にしてください」\n"
+    },
+    {
+      "title": "ADV-02: Pre Token Generation Lambdaでカスタムクレームを追加する",
+      "milestone": null,
+      "labels": [
+        "advanced",
+        "feature"
+      ],
+      "body": "## 概要\n\n発展課題です。Pre Token Generation Lambdaトリガーで、id_tokenに会員ランク(custom:member_rank)のカスタムクレームを追加し、Members画面に表示します。\n\n## 仕様参照\n\n- docs/requirements.md Could C-2\n- .claude/skills/oidc-and-cognito/SKILL.md「OIDC概念とCognito用語の対応表」(Lambdaトリガー)\n\n## タスク\n\n- [ ] ランクの決定ロジックを決める(例: ポイント残高500以上でsilver、2000以上でgold)\n- [ ] Pre Token Generation Lambdaを実装し、claimsToAddOrOverride でクレームを追加する\n- [ ] TerraformでLambdaとUser Poolトリガー設定を追加する\n- [ ] Members SPAでid_tokenのクレームからランクを表示する\n\n## 受入条件\n\n- [ ] ログイン後のid_tokenのpayloadに custom:member_rank が含まれる\n- [ ] ランクがMembers画面に表示される\n- [ ] クレームは表示用途に留め、APIの認可判断は引き続きaccess_tokenの検証のみで行っている\n\n## ヒント\n\n- LambdaからMembers DBを引く場合、M3-02と同じ「AWSからローカルへの到達」問題が再発します。トンネルの再利用か、まず固定値を返す簡易版から始めるのも可です。\n- AIへの依頼例:「Pre Token Generation Lambdaのevent/response構造と claimsToAddOrOverride の書き方を、最小サンプルで示してください」\n"
+    }
+  ]
+}
