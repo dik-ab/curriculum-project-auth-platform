@@ -59,7 +59,7 @@ erDiagram
 | created_at | timestamp | NO | 現在時刻 | プロビジョニング日時 |
 
 - インデックス: `UNIQUE (cognito_sub)`。認証済みリクエストは毎回subで引くため、これが主要な検索経路です。
-- `migrated_from_reserve` の判定方法: プロビジョニング時にReserve DBを `cognito_sub` で照会して存在すれば true、またはid_tokenのカスタムクレームで判定(発展)。シンプルさ優先で前者を推奨します。
+- `migrated_from_reserve` の判定方法: プロビジョニング時にReserve DBを `cognito_sub` で照会して存在すれば true、またはid_tokenのカスタムクレームで判定(発展)。シンプルさ優先で前者を推奨します。なお `/api/reservations` で案A(proxy構成)を選んだ場合は、サービス境界を保つためReserve DBを直接参照せず、Reserve APIの内部エンドポイント経由で照会します(DB直接参照は案B向け)。
 
 ### points
 

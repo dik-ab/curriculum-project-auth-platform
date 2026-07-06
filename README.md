@@ -1,9 +1,9 @@
 # Lumina ID — 共通認証基盤(Amazon Cognito)仕様リポジトリ
 
-架空のビューティーテック企業「株式会社Lumina(ルミナ)」の実務プロジェクト応用編、第2弾です。
+架空のビューティーテック企業「株式会社Lumina(ルミナ)」の実務プロジェクト応用編 Project 02 です。
 このリポジトリは**仕様書とissueだけが入ったテンプレートリポジトリ**です。コードは含まれません。あなたはこの仕様をもとに、Amazon Cognitoを使った共通認証基盤「Lumina ID」を自分の手で構築します。
 
-- 実務プロジェクト応用編 第1弾: [Lumina Reserve(美容室予約管理)](https://github.com/dik-ab/curriculum-project-salon-reservation)
+- 実務プロジェクト応用編 Project 01: [Lumina Reserve(美容室予約管理)](https://github.com/dik-ab/curriculum-project-salon-reservation)
 - カリキュラム本体: [dik-ab/school-curriculum-platform](https://github.com/dik-ab/school-curriculum-platform)
 
 ## ストーリー
@@ -24,7 +24,7 @@
 |---|---|
 | OAuth 2.0 / OIDC | Authorization Code + PKCE フローをコードレベルで理解する |
 | Amazon Cognito | User Pool / App Client / Hosted UI / トリガーLambda |
-| JWT検証 | JWKS取得、署名・iss・aud・exp検証をmiddlewareとして自作する |
+| JWT検証 | JWKS取得、署名・iss・exp・token_use・client_id検証をmiddlewareとして自作する |
 | ユーザー移行 | User Migration Lambdaで既存DB認証からIdPへ移行する(実務頻出) |
 | IaC | TerraformでUser Pool・App Client・ドメインをコード管理する |
 
@@ -76,7 +76,7 @@ AIエージェント(Claude Code / Codex)と一緒に進める前提で、`CLAUD
 
 ## 目安期間
 
-**3〜5週間**(週10時間想定)。マイルストーンはM1(OIDC理解+IaC)→ M2(認証統合)→ M3(Reserve移行)→ M4(SSOとMembers)の順に進めます。
+**4〜5週間**(週10時間想定)。マイルストーンはM1(OIDC理解+IaC)→ M2(認証統合)→ M3(Reserve移行)→ M4(SSOとMembers)の順に進めます。
 
 ## 関連リンク
 

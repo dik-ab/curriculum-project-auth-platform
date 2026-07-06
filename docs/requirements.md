@@ -85,7 +85,7 @@ OIDC(OpenID Connect)まわりの用語は混同しやすいため、このプロ
 - Reserveの `users` テーブルに `cognito_sub` カラムを追加するmigrationを作成する([docs/database.md](database.md) に仕様)。
 - User Migration Lambdaを実装・デプロイする(Terraform管理)。
   - Cognitoに存在しないメールアドレスでのログイン時、ReserveのDBに対してメール+パスワードを照合し、成功したらUser Poolへユーザーを自動作成する(**ユーザーはパスワードを変えずに移行される**)
-  - 移行時、Reserve側の該当ユーザーに `cognito_sub` を書き込む
+  - Lambdaが行うのは認証情報の照合と移行のみとする。Lambda実行時点ではCognito側にユーザーがまだ作成されておらず `sub` を知りえないため、Reserve側への `cognito_sub` の書き込みは**Reserve APIの初回JWT検証時**にトークンのemailで該当ユーザーを特定して行う(Must-4の自動プロビジョニングと同じ仕組み。issue M3-03)
 - 移行完了率を確認するSQLをリポジトリに含める(例: `cognito_sub IS NOT NULL` の件数 / 全顧客数)。
 
 #### 6. Lumina Members(ミニSPA)
@@ -149,7 +149,7 @@ OIDC(OpenID Connect)まわりの用語は混同しやすいため、このプロ
 2. CognitoはUser Poolにユーザーが見つからないため、**User Migration Lambda**(`UserMigration_Authentication`)を呼び出す
 3. LambdaはReserveのDB(またはReserveの認証API)でメール+パスワードを照合する
 4. 照合成功。LambdaはCognitoへユーザー属性(email、email_verified=true、name)を返し、CognitoがUser Poolにユーザーを作成する。**パスワードはユーザーが入力したものがそのまま設定される**
-5. LambdaはReserveの `users.cognito_sub` に新しい `sub` を書き込む
+5. この時点ではReserveの `users.cognito_sub` はまだNULLのまま(Lambdaは認証情報の照合と移行のみを行う)。移行後、佐藤さんが初めてReserve APIのJWT検証を通過したときに、トークンのemailで該当ユーザーが特定され `cognito_sub` が書き込まれる(M3-03の自動プロビジョニングと同じ仕組み)
 6. ログインは通常どおり成功し、佐藤さんは移行に気づかない(これが理想の移行体験)
 7. Members側では初回 `GET /api/me` 時に `migrated_from_reserve = true` でプロビジョニングされる
 
@@ -167,7 +167,7 @@ OIDC(OpenID Connect)まわりの用語は混同しやすいため、このプロ
 
 ## Reserveが未完成の場合の代替手順
 
-Lumina Reserve(第1弾プロジェクト)が完成していなくても、本プロジェクトは進められます。M3(移行)で必要なのは「メール+bcryptパスワードのusersテーブルを持つ既存アプリ」だけです。次の**最小認証アプリ**を用意すれば代替できます。
+Lumina Reserve(Project 01)が完成していなくても、本プロジェクトは進められます。M3(移行)で必要なのは「メール+bcryptパスワードのusersテーブルを持つ既存アプリ」だけです。次の**最小認証アプリ**を用意すれば代替できます。
 
 1. 好きなフレームワークで、以下だけを持つミニAPIを作る(SNSカリキュラムM1相当。半日程度)。
    - `users` テーブル: `id`, `email` UNIQUE, `password_hash`(bcrypt), `name`, `created_at`
@@ -183,6 +183,7 @@ User Migration Lambdaから見ると、照合先が本物のReserveか最小認�
 次の項目は本プロジェクトでは扱いません。issueにも含まれていません。
 
 - **SAML連携**(エンタープライズ向けフェデレーション)
+- **同一メールアドレスの別IdPアカウント(Google等)との自動リンク**(S-1のGoogleログインを実装した場合も、既存のメール+パスワードユーザーとは別ユーザーとして扱ってよい)
 - **複数リージョン構成・DR**(User Poolは東京リージョン1つのみ)
 - **Hosted UIの独自ドメイン**(ACM証明書+Route 53が必要になり課金・手間が増えるため、プレフィックスドメインのみ)
 - Hosted UIの高度なカスタマイズ(CSS微調整はCouldにも含めない。ロゴ設定程度は自由)

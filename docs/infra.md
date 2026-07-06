@@ -34,7 +34,7 @@ flowchart TB
     UP --- RC
     UP --- MC
     UP -->|"未知ユーザーのログイン時"| MIG
-    MIG -->|"メール+パスワード照合<br>cognito_sub書き込み"| RDB
+    MIG -->|"メール+パスワード照合のみ<br>(cognito_sub書き込みは初回JWT検証時)"| RDB
     RSPA -->|"Bearer access_token"| RAPI
     MSPA -->|"Bearer access_token"| MAPI
     RAPI -.->|"JWKSで署名検証"| UP
@@ -62,7 +62,7 @@ LambdaはAWS上で動くため、あなたのPCの中のPostgreSQLへは直接�
 
 | 案 | 方法 | 向いている人 |
 |---|---|---|
-| 1 | Reserveの `POST /auth/login` を**一時的にインターネット公開**し(ngrok / Cloudflare Tunnel等)、Lambdaはそれを呼ぶ | 全員(推奨)。DB直結よりも疎結合で、照合ロジックの二重実装も避けられる |
+| 1 | Reserveの `POST /api/auth/login` を**一時的にインターネット公開**し(ngrok / Cloudflare Tunnel等)、Lambdaはそれを呼ぶ | 全員(推奨)。DB直結よりも疎結合で、照合ロジックの二重実装も避けられる |
 | 2 | Reserve DBを一時的にRDS等へ置き、Lambdaから直接照合する | AWSデプロイ編でRDSを経験済みで、費用と削除を管理できる人(**RDSは課金対象**) |
 
 案1の場合、トンネルURLはLambdaの環境変数(Terraformの `variable`)として渡します。移行検証(M3-04)が終わったらトンネルは閉じて構いません。
