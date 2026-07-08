@@ -32,7 +32,7 @@
 
 - **Lumina Reserveの完成が理想**ですが、必須ではありません。未完成の場合は「Reserve相当の最小認証アプリ」で代替できます。手順は [docs/requirements.md の「Reserveが未完成の場合の代替手順」](docs/requirements.md#reserveが未完成の場合の代替手順) に明記しています。
 - **AWSアカウント**が必要です(カリキュラムの [AWSデプロイ編](https://github.com/dik-ab/school-curriculum-platform) で作成済みのものを使えます)。
-- Terraform CLI、AWS CLI、`gh` CLI、`jq` をローカルにインストールしてください。
+- Terraform CLI、AWS CLI、`gh` CLI、`jq` をローカルにインストールしてください。`gh` と `jq` が未導入の場合、macOSは `brew install gh jq`、Windowsは `winget install GitHub.cli jqlang.jq`(またはWSLで `sudo apt install gh jq`)で入ります。初回は `gh auth login`(GitHub.com / HTTPS / ブラウザ認証でOK)を済ませてください。
 
 ### 費用について
 
@@ -49,19 +49,28 @@
 ## 使い方
 
 1. **テンプレートから自分のリポジトリを作る**
-   このリポジトリ右上の「**Use this template**」→「Create a new repository」で、自分のアカウントにリポジトリを作ります(Publicにするとポートフォリオとして見せられます)。
-2. **issueを複製する**
-   作ったリポジトリをcloneし、`scripts/setup_issues.sh` を実行すると、ラベル・マイルストーン・全issueが自分のリポジトリに複製されます。
+   このリポジトリ右上の「**Use this template**」→「Create a new repository」で、自分のアカウントにリポジトリを作ります(リポジトリ名は自由です。例: `lumina-id`)。Publicにするとポートフォリオとして見せられます。
+2. **cloneする**
 
    ```bash
+   git clone https://github.com/<your-account>/<your-repo>.git
+   cd <your-repo>
    gh auth login          # 未認証の場合
+   ```
+
+3. **Claude Codeを起動してオンボーディングする**
+   リポジトリ直下で `claude` を起動し、`project-onboarding` スキルを使います。プロジェクトの前提とdocsの読み順をここで押さえます。
+4. **issueを複製する**
+   `setup-github-project` スキルの手順に従うか、`scripts/setup_issues.sh` を直接実行すると、ラベル・マイルストーン・全issueが自分のリポジトリに複製されます。
+
+   ```bash
    ./scripts/setup_issues.sh <your-account>/<your-repo>
    ```
 
-3. **docsを読み、M1から順に進める**
+5. **docsを読み、M1から順に進める**
    [docs/development-flow.md](docs/development-flow.md) の進め方に従い、1 issue = 1 branch = 1 PR で進めます。最初のissueは座学(M1-01: OIDCフローの読解)です。
 
-AIエージェント(Claude Code / Codex)と一緒に進める前提で、`CLAUDE.md` / `AGENTS.md` と `.claude/skills/` を整備しています。まず `project-onboarding` スキルを使うところから始めてください。
+AIエージェント(Claude Code / Codex)と一緒に進める前提で、`CLAUDE.md` / `AGENTS.md` と `.claude/skills/` を整備しています。
 
 ## ドキュメント一覧
 
